@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>PAY.JP Event Mock Sender</title>
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 0; padding: 16px; display: grid; grid-template-columns: 260px 1fr; gap: 16px; height: 100vh; box-sizing: border-box; }
+  aside { overflow: auto; border-right: 1px solid #ddd; }
+  aside button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 8px; cursor: pointer; font: inherit; }
+  aside button.active { background: #e8f0fe; }
+  aside small { color: #888; }
+  main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  input { width: 100%; padding: 6px; box-sizing: border-box; font: inherit; }
+  textarea { flex: 1; font: 12px ui-monospace, monospace; padding: 8px; box-sizing: border-box; resize: none; }
+  pre { margin: 0; padding: 8px; background: #f5f5f5; max-height: 200px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  #send { padding: 8px 20px; font: inherit; }
+</style>
+<aside id="list"></aside>
+<main>
+  <div class="row"><label style="width:120px">Webhook URL</label><input id="url" placeholder="https://..."></div>
+  <div class="row"><label style="width:120px">Webhook Token</label><input id="token" placeholder="whook_..."></div>
+  <div class="row"><button id="send">送信</button><button id="reset">テンプレに戻す</button><button id="fill">残りの &lt;placeholder&gt; をダミー値で埋める</button><span id="status"></span></div>
+  <textarea id="editor" spellcheck="false"></textarea>
+  <pre id="result"></pre>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const text = r => r.text();
+  let current = null;
+  for (const k of ['url', 'token']) { $(k).value = localStorage.getItem(k) || ''; $(k).oninput = () => localStorage.setItem(k, $(k).value); }
+
+  // テンプレ展開・ダミー埋め・検証・送信はすべてサーバー (CLI と同じ Go の実装) に任せる
+  const select = async type => {
+    current = type;
+    $('editor').value = await fetch('/api/render?type=' + encodeURIComponent(type)).then(text);
+    document.querySelectorAll('aside button').forEach(b => b.classList.toggle('active', b.dataset.type === type));
+  };
+
+  fetch('/api/templates').then(r => r.json()).then(ts => {
+    $('list').innerHTML = ts.map(t => `<button data-type="${t.type}">${t.type}<br><small>${t.description}</small></button>`).join('');
+    $('list').onclick = e => { const b = e.target.closest('button'); if (b) select(b.dataset.type); };
+    select(ts[0].type);
+  });
+
+  $('reset').onclick = () => current && select(current);
+  $('fill').onclick = async () => $('editor').value = await fetch('/api/fill', { method: 'POST', body: $('editor').value }).then(text);
+  $('send').onclick = async () => {
+    $('status').textContent = '送信中...';
+    const r = await fetch('/api/send', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: $('url').value, token: $('token').value, body: $('editor').value }) }).then(r => r.json());
+    $('status').textContent = r.error ? 'error' : `HTTP ${r.status}`;
+    $('result').textContent = r.error || r.body;
+  };
+</script>

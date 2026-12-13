@@ -1,15 +1,54 @@
 # payjp-event-mock-server
 
-PAY.JP の Webhook イベントをモックで任意の URL に送る GUI。依存なし (Node 22.11+)。
+PAY.JP の Webhook イベントをモックで任意の URL に送る CLI (`payjp-event`)。ブラウザで編集して送る GUI も同じバイナリに入っている。
+
+## インストール
 
 ```
-node server.js
-# -> http://localhost:8787
+go install github.com/You-saku/payjp-event-mock-server/cmd/payjp-event@latest
+# clone 済みなら: go install ./cmd/payjp-event
 ```
 
-1. Webhook URL と `X-Payjp-Webhook-Token` を入力 (localStorage に保存)
-2. 左のイベント一覧から選ぶとテンプレ JSON が出る
-3. `<ch_ID>` `<UNIXTIME>` などの placeholder を書き換える (どうでもいい箇所は「ダミー値で埋める」ボタン)
-4. 「送信」→ 下にレスポンスが出る。placeholder が残っていると送信されず、残っている行が一覧で出る
+## 使い方
 
-テンプレは `templates.json` (docs.pay.jp の各オブジェクト例ベース)。編集すればそのまま反映。
+```
+payjp-event list                  イベント種別の一覧
+payjp-event show <event>          送信される JSON を表示 (送信しない)
+payjp-event send <event>          Webhook URL に送信
+payjp-event gui [--port 9999]     GUI を起動 (localhost のみ)
+```
+
+`<event>` はイベント種別、JSON ファイルのパス、`-` (標準入力) のいずれか。詳細は `payjp-event <command> --help`。
+
+送信先と token はカレントディレクトリの `.env` (git 管理外) か環境変数に書く。`.env.example` をコピーして使う。優先順は `--url` / `--token` フラグ > 環境変数 > `.env`。
+
+```
+PAYJP_WEBHOOK_URL=http://localhost:3000/webhook
+PAYJP_WEBHOOK_TOKEN=whook_xxx
+```
+
+イベントは同梱テンプレから作る。テンプレには `<ch_ID>` `<AMOUNT>` のような placeholder があり、残ったままだと送信されず、残っている行が一覧で出る。`show` / `send` 共通で次のオプションで埋める。
+
+- `--set NAME=value` : placeholder `<NAME>` を置換 (複数可)。同名の placeholder はすべて同じ値になる
+- `--fill` : 残りをダミー値で埋める
+
+```
+# 意味のある値だけ指定して、残りはダミー
+payjp-event send charge.succeeded --set ch_ID=ch_abc --set AMOUNT=500 --fill
+
+# placeholder 以外の値も変える
+payjp-event show charge.succeeded --fill | jq '.data.captured = false' | payjp-event send -
+```
+
+`send` は相手の status と body を出力する。2xx 以外や送信失敗は終了コード 1。
+
+## 構成
+
+- `cmd/payjp-event` : CLI ([cobra](https://github.com/spf13/cobra))。`.env` の読み込みは [godotenv](https://github.com/joho/godotenv)
+- `internal/event` : テンプレ展開・placeholder 置換・検証・送信。CLI と GUI の共通実装
+- `internal/event/templates.json` : イベントテンプレ (docs.pay.jp の各オブジェクト例ベース)。バイナリに埋め込むので編集後は再ビルド
+- `internal/gui` : GUI のページと、`internal/event` を呼ぶだけの HTTP API
+
+```
+go test ./...
+```
