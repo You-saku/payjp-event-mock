@@ -38,6 +38,31 @@ func TestRenderKeepsPlaceholdersAndValidateRejectsThem(t *testing.T) {
 	}
 }
 
+// CLI が使う JSON() は placeholder が残っていても正しい JSON で、--set / --fill で数値は数値になること (issue #4)。
+func TestJSONIsValidAndNumbersStayNumbers(t *testing.T) {
+	tpl, _ := Find("charge.succeeded")
+	s := tpl.JSON()
+	if !json.Valid([]byte(s)) || !strings.Contains(s, `"amount": "<AMOUNT>"`) {
+		t.Fatalf("JSON() が正しい JSON でない、または placeholder が文字列でない:\n%s", s)
+	}
+	s, err := Set(s, "AMOUNT", "500")
+	if err != nil || !strings.Contains(s, `"amount": 500,`) || !json.Valid([]byte(s)) {
+		t.Fatalf("Set AMOUNT: err=%v", err)
+	}
+	if s = Fill(s); Validate(s) != nil || !strings.Contains(s, `"exp_year": 2099,`) {
+		t.Errorf("Fill 後: %v", Validate(s))
+	}
+}
+
+// 存在しない placeholder 名のエラーに、使える名前が出ること (issue #5)。
+func TestSetErrorListsPlaceholders(t *testing.T) {
+	tpl, _ := Find("customer.deleted")
+	_, err := Set(tpl.JSON(), "cus_id", "x")
+	if err == nil || !strings.Contains(err.Error(), "使える名前: cus_ID)") {
+		t.Errorf("err = %v", err)
+	}
+}
+
 func TestSet(t *testing.T) {
 	tpl, _ := Find("charge.succeeded")
 	s, err := Set(tpl.Render(), "AMOUNT", "500")

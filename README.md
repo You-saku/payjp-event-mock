@@ -36,9 +36,9 @@ PAYJP_WEBHOOK_URL=http://localhost:3000/webhook
 PAYJP_WEBHOOK_TOKEN=whook_xxx
 ```
 
-イベントは同梱テンプレから作る。テンプレには `<ch_ID>` `<AMOUNT>` のような placeholder があり、残ったままだと送信されず、残っている行が一覧で出る。`show` / `send` 共通で次のオプションで埋める。
+イベントは同梱テンプレから作る。テンプレには `<ch_ID>` `<AMOUNT>` のような placeholder があり、残ったままだと送信されず、残っている名前と行が一覧で出る。`show` の出力は placeholder が残っていても正しい JSON (`"amount": "<AMOUNT>"`) なので、そのまま `jq` に渡せる。`show` / `send` 共通で次のオプションで埋める。
 
-- `--set NAME=value` : placeholder `<NAME>` を置換 (複数可)。同名の placeholder はすべて同じ値になる
+- `--set NAME=value` : placeholder `<NAME>` を置換 (複数可)。同名の placeholder はすべて同じ値になる。数値の項目は数値になる。存在しない名前を指定すると、使える名前がエラーに出る
 - `--fill` : 残りをダミー値で埋める
 
 ```
