@@ -16,8 +16,8 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/spf13/cobra"
 
-	"github.com/You-saku/payjp-event-mock-server/internal/event"
-	"github.com/You-saku/payjp-event-mock-server/internal/gui"
+	"github.com/You-saku/payjp-event-mock/internal/event"
+	"github.com/You-saku/payjp-event-mock/internal/gui"
 )
 
 func main() {

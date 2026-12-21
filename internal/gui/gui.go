@@ -7,7 +7,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/You-saku/payjp-event-mock-server/internal/event"
+	"github.com/You-saku/payjp-event-mock/internal/event"
 )
 
 //go:embed index.html
