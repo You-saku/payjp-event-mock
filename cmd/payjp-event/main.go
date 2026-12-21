@@ -73,7 +73,7 @@ type buildOpts struct {
 }
 
 func (o *buildOpts) register(cmd *cobra.Command) {
-	cmd.Flags().StringArrayVar(&o.sets, "set", nil, "placeholder <NAME> を置換する NAME=value (複数指定可)")
+	cmd.Flags().StringArrayVar(&o.sets, "set", nil, "placeholder <NAME> を置換する NAME=value (複数指定可)。使える NAME は show の出力にある <...>")
 	cmd.Flags().BoolVar(&o.fill, "fill", false, "残りの placeholder をダミー値で埋める")
 	cmd.Args = cobra.ExactArgs(1)
 	cmd.ValidArgsFunction = func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
@@ -89,7 +89,7 @@ func (o *buildOpts) register(cmd *cobra.Command) {
 func (o *buildOpts) build(arg string, stdin io.Reader) (string, error) {
 	var text string
 	if t, ok := event.Find(arg); ok {
-		text = t.Render()
+		text = t.JSON()
 	} else {
 		var b []byte
 		var err error
@@ -150,7 +150,8 @@ func showCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "show <event>",
 		Short: "送信される JSON を表示する (送信しない)",
-		Long:  "送信される JSON を表示する (送信しない)。\n\n" + sourceHelp,
+		Long: "送信される JSON を表示する (送信しない)。\n" +
+			"placeholder は \"<ch_ID>\" \"<AMOUNT>\" のように文字列で残る。出力は常に正しい JSON なので jq に渡せる。\n\n" + sourceHelp,
 		Example: `  payjp-event show charge.succeeded
   payjp-event show charge.succeeded --set ch_ID=ch_abc --fill`,
 		RunE: func(cmd *cobra.Command, args []string) error {
