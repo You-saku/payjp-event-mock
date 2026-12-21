@@ -1,18 +1,18 @@
-# payjp-event-mock-server
+# payjp-event-mock
 
 PAY.JP の Webhook イベントをモックで任意の URL に送る CLI (`payjp-event`)。ブラウザで編集して送る GUI も同じバイナリに入っている。
 
 ## インストール
 
 ```
-go install github.com/You-saku/payjp-event-mock-server/cmd/payjp-event@latest
+go install github.com/You-saku/payjp-event-mock/cmd/payjp-event@latest
 ```
 
 clone してローカルで使う場合 (要 Go):
 
 ```
-git clone https://github.com/You-saku/payjp-event-mock-server.git
-cd payjp-event-mock-server
+git clone https://github.com/You-saku/payjp-event-mock.git
+cd payjp-event-mock
 cp .env.example .env              # 送信先と token を埋める
 go build ./cmd/payjp-event        # ./payjp-event が利用可能
 ./payjp-event list

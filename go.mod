@@ -1,4 +1,4 @@
-module github.com/You-saku/payjp-event-mock-server
+module github.com/You-saku/payjp-event-mock
 
 go 1.26.5
 
